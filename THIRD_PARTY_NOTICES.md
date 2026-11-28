@@ -66,6 +66,16 @@ checkpoint when explicitly invoked; inference never downloads weights.
 | `timesformer@scroll5` | `scrollprize/timesformer_scroll5_27112024` (MIT) | `396d39b9a66cbd21c9cbe453c4540d9516707020` |
 | `ink_9um@rectina-m4` | `evilaliv3/rectina` (CC BY-NC 4.0; file `m4/ckpt_020000.pth`) | `2f9eaf043512be4f89d22a3d39804dc55e387585` |
 | `studio@softloss-20261023` | GitHub release `priyankaranke/vesuvius-studio-multiscroll-cpt` `studio-softloss-20261023` (CC BY-NC 4.0) | `235e3be8a06749344862c89a1e52c81d90b15e0e` |
+| `ink_9um@argus-v2` | `ruiconte/argus-v2` (MIT) | `a769fe54952af780448339deb59787eeeda77646` |
+| `ink_9um@argus-v3` | `ruiconte/argus-v3` (MIT) | `dc8eaad65adda3722a8c57d93fb5cb98811e845b` |
+| `ink_9um@trace-v3b-step5000` | `Jashann/vesuvius-scrolling` (CC BY-NC-SA 4.0; GitHub release asset) | `4f4997adcccaa9124ab5af02605233f7e3388c69` |
+| `v8in@ink-8um-v8in` | `YoussefMoNader/ink-8um-v8in` (MIT) | `d89166b41a3f5fad7749b3d7c0fdd1bd3695d844` |
+| `v8in@pherc0306b-ahn-s0` | `Prodigle/pherc0306b-ink-ahn` (CC BY-NC 4.0) | `e57c4d541c239e06450a98c1cf2015d3de8d887e` |
+| `v8in@pherc0306b-ahn-s1` | `Prodigle/pherc0306b-ink-ahn` (CC BY-NC 4.0) | `e57c4d541c239e06450a98c1cf2015d3de8d887e` |
+| `v8in@pherc0306b-ahn-s2` | `Prodigle/pherc0306b-ink-ahn` (CC BY-NC 4.0) | `e57c4d541c239e06450a98c1cf2015d3de8d887e` |
+| `ink_9um@jeff-0846a-sub8` | `pscamillo/jeff-0846a-submission-8` (jeff's fine-tune, MIT; base Reader V3, MIT) | `7fe23e6968ef28292b7bfd9e25837872e299c451` |
+| `studio@jeff-0846a-sub8` | `pscamillo/jeff-0846a-submission-8` (jeff's fine-tune, MIT; base weights CC BY-NC 4.0) | `7fe23e6968ef28292b7bfd9e25837872e299c451` |
+| `v8in@jeff-0846a-sub8` | `pscamillo/jeff-0846a-submission-8` (jeff's fine-tune, MIT; base weights CC BY-NC 4.0) | `7fe23e6968ef28292b7bfd9e25837872e299c451` |
 
 ## vc_render_tifxyz / volume-cartographer
 
