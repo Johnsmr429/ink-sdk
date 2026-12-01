@@ -131,6 +131,42 @@ def test_needed_chunks_stay_inside_the_array(tmp_path):
     assert keys and all(0 <= k[i] < -(-SHAPE[i] // CHUNKS[i]) for k in keys for i in range(3))
 
 
+def _brute_force_chunks(mesh: Path, shape, chunks, margin) -> list[tuple[int, int, int]]:
+    """Every point, every -margin/0/+margin neighbour: the definition needed_chunks implements."""
+    x, y, z = (tifffile.imread(mesh / f"{axis}.tif").astype(np.float64) for axis in "xyz")
+    limit = [-(-size // chunk) for size, chunk in zip(shape, chunks)]
+    keys = set()
+    steps = (-margin, 0, margin) if margin else (0,)
+    for point in zip(z.ravel(), y.ravel(), x.ravel()):
+        if not all(np.isfinite(v) and v >= 0 for v in point):
+            continue
+        for dz in steps:
+            for dy in steps:
+                for dx in steps:
+                    key = tuple(int(np.floor((v + d) / c)) for v, d, c in zip(point, (dz, dy, dx), chunks))
+                    if all(0 <= key[i] < limit[i] for i in range(3)):
+                        keys.add(key)
+    return sorted(keys)
+
+
+@pytest.mark.parametrize("margin", [0, 3, 8, 20])
+def test_needed_chunks_match_every_point_across_row_blocks(tmp_path, monkeypatch, margin):
+    # Rows are handled in blocks; the result must not depend on where blocks split.
+    monkeypatch.setattr("ink_sdk.ct_copy.BLOCK_POINTS", 50)
+    rng = np.random.default_rng(margin)
+    mesh = tmp_path / "mesh"
+    mesh.mkdir()
+    grids = [rng.uniform(-10, size + 10, (23, 17)).astype(np.float32) for size in (SHAPE[2], SHAPE[1], SHAPE[0])]
+    grids[0][rng.random((23, 17)) < 0.1] = np.nan
+    grids[2][rng.random((23, 17)) < 0.1] = -1
+    for axis, grid in zip("xyz", grids):
+        tifffile.imwrite(mesh / f"{axis}.tif", grid)
+    messages: list[str] = []
+    keys = needed_chunks(mesh, list(SHAPE), list(CHUNKS), margin, messages.append)
+    assert keys == _brute_force_chunks(mesh, SHAPE, CHUNKS, margin)
+    assert messages and messages[-1] == "finding chunks: mesh rows 23/23"
+
+
 def test_copies_over_http_and_treats_missing_chunks_as_fill(tmp_path):
     data = _source(tmp_path / "source.zarr")
     removed = tmp_path / "source.zarr" / "2" / "1" / "1"

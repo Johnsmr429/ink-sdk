@@ -441,6 +441,17 @@ For a winding-field-cli export, `--source` and `--voxel-um` default to the CT re
 byte, an interrupted copy resumes, and chunks that were not copied read as zero. For one 1024 × 1024 tile of
 PHerc. Paris 4 at 9.6 µm this is 111 chunks, about 0.2 GB, instead of a 1.3 TB level.
 
+A winding-field-cli 2.x export is one tifxyz per connected piece; the main piece of a Paris 4 sheet needs
+about 27,000 chunks (57 GB uncompressed). For a first run, cut a piece out of it with `ink-sdk crop`. The crop
+keeps the mesh coordinates, so `ct-copy` and `infer` take it like any mesh:
+
+```bash
+ink-sdk crop --tifxyz mesh --size 1024 --out mesh-crop   # the 1024 x 1024 window with the most valid points
+ink-sdk ct-copy --tifxyz mesh-crop --out ct.zarr --source ... --voxel-um 9.6
+```
+
+`--roi y0,y1,x0,x1` picks the window yourself, in mesh grid pixels.
+
 The renderer is the official `vc_render_tifxyz` from volume-cartographer/VC3D, usually an AppImage `AppRun`.
 Pass `--renderer /path/to/AppRun` to `infer` or `render`, or set an environment variable:
 
@@ -600,6 +611,7 @@ If `out/` is not empty, inference refuses to overwrite it unless `--overwrite` i
 ink-sdk models [--json]
 ink-sdk fetch [--profile ID|TOML ...] [--models-dir PATH] [--overwrite]
 ink-sdk doctor [--json] [--renderer PATH] [--models-dir PATH] [--villa PATH] [--python PATH]
+ink-sdk crop --tifxyz MESH --out CROP (--size PIXELS | --roi y0,y1,x0,x1)
 ink-sdk ct-copy --tifxyz MESH --out CT.zarr [--source URL|PATH] [--voxel-um UM] [--margin VOXELS]
 ink-sdk inspect --profile ID|TOML (--surface-volume PATH | --tifxyz MESH --ct CT)
 ink-sdk render --tifxyz MESH --ct CT [--profile ID|TOML] [--out PATH] [--dry-run]
