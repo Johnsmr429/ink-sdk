@@ -17,6 +17,7 @@ from .ct_copy import DEFAULT_MARGIN, copy_ct_for_mesh
 from .errors import DegenerateMapError, InkSDKError
 from .registry import get_profile as _get_profile, list_profiles
 from .resolver import build_segment
+from .tifxyz_crop import crop_tifxyz
 
 app = typer.Typer(
     add_completion=False,
@@ -302,6 +303,32 @@ def ct_copy(
     if json_output:
         typer.echo(json.dumps(jsonable(result), indent=2, sort_keys=True))
     else:
+        typer.echo(str(out))
+
+
+@app.command("crop")
+def crop(
+    tifxyz: Path = typer.Option(..., "--tifxyz", help="tifxyz mesh directory (x.tif, y.tif, z.tif)."),
+    out: Path = typer.Option(..., "--out", "-o", help="New tifxyz directory for the crop."),
+    size: Optional[int] = typer.Option(
+        None, "--size", help="Crop the SIZE x SIZE window with the most valid points."
+    ),
+    roi: Optional[str] = typer.Option(None, "--roi", help="y0,y1,x0,x1 half-open, in mesh grid pixels."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Cut a piece out of a tifxyz mesh, keeping its coordinates.
+
+    A whole exported piece can need tens of GB of CT and hours of CPU inference; a crop
+    is a quick first run. ct-copy, render and infer take the crop like any mesh.
+    """
+    result = _guard(lambda: crop_tifxyz(tifxyz, out, size=size, roi=_roi(roi)))
+    if json_output:
+        typer.echo(json.dumps(jsonable(result), indent=2, sort_keys=True))
+    else:
+        y0, y1, x0, x1 = result["roi_yx"]
+        typer.echo(
+            f"rows {y0}:{y1}, columns {x0}:{x1}, {result['valid_fraction']:.0%} valid", err=True
+        )
         typer.echo(str(out))
 
 
