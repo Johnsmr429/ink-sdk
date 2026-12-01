@@ -23,6 +23,8 @@ from .errors import ValidationError
 from .renderers.vc_render_tifxyz import _mesh_arrays
 
 DEFAULT_MARGIN = 32
+# Mesh points handled at once while finding chunks (bounds the planner's memory).
+BLOCK_POINTS = 4_000_000
 
 
 def _https(source: str) -> str:
@@ -71,23 +73,50 @@ def source_from_mesh(mesh: Path) -> tuple[str | None, float | None]:
 
 
 def needed_chunks(
-    mesh: Path, shape: list[int], chunks: list[int], margin: int
+    mesh: Path,
+    shape: list[int],
+    chunks: list[int],
+    margin: int,
+    say: Callable[[str], None] = lambda message: None,
 ) -> list[tuple[int, int, int]]:
-    """ZYX chunk keys within ``margin`` voxels of the mesh's valid points."""
-    x, y, z = (array.astype(np.float64) for array in _mesh_arrays(mesh))
-    valid = (x >= 0) & (y >= 0) & (z >= 0) & np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
-    if not valid.any():
-        raise ValidationError(f"mesh has no valid coordinates: {mesh}")
-    points = np.stack([z[valid], y[valid], x[valid]], axis=1)
-    keys: set[tuple[int, int, int]] = set()
-    steps = (-margin, 0, margin) if margin else (0,)
-    for dz in steps:
-        for dy in steps:
-            for dx in steps:
-                index = np.floor((points + [dz, dy, dx]) / chunks).astype(np.int64)
-                keys.update(map(tuple, np.unique(index, axis=0).tolist()))
+    """ZYX chunk keys within ``margin`` voxels of the mesh's valid points.
+
+    Each valid point marks the chunks of its 27 neighbours at -margin, 0 and +margin
+    along each axis. Marks go into a boolean chunk grid, a block of mesh rows at a time,
+    so memory stays bounded and a 23 160 x 11 006 export takes minutes, not hours.
+    """
+    x, y, z = _mesh_arrays(mesh)
     limit = [-(-size // chunk) for size, chunk in zip(shape, chunks)]
-    return sorted(k for k in keys if all(0 <= k[i] < limit[i] for i in range(3)))
+    hit = np.zeros(limit, dtype=bool)
+    steps = (-margin, 0, margin) if margin else (0,)
+    rows, cols = x.shape
+    block = max(1, BLOCK_POINTS // cols)
+    any_valid = False
+    for start in range(0, rows, block):
+        zyx = [np.asarray(a[start : start + block], dtype=np.float64).ravel() for a in (z, y, x)]
+        valid = np.ones(zyx[0].shape, dtype=bool)
+        for values in zyx:
+            valid &= np.isfinite(values) & (values >= 0)
+        if not valid.any():
+            continue
+        any_valid = True
+        # Per axis, the chunk index of each point shifted by each step; -1 marks outside.
+        axes = []
+        for values, chunk, size in zip(zyx, chunks, limit):
+            index = np.floor((values[valid][None, :] + np.asarray(steps)[:, None]) / chunk).astype(np.int64)
+            index[(index < 0) | (index >= size)] = -1
+            axes.append(index)
+        for kz in axes[0]:
+            for ky in axes[1]:
+                for kx in axes[2]:
+                    inside = (kz >= 0) & (ky >= 0) & (kx >= 0)
+                    hit[kz[inside], ky[inside], kx[inside]] = True
+        done = min(rows, start + block)
+        if rows > block and (done == rows or done * 10 // rows > start * 10 // rows):
+            say(f"finding chunks: mesh rows {done}/{rows}")
+    if not any_valid:
+        raise ValidationError(f"mesh has no valid coordinates: {mesh}")
+    return [tuple(int(v) for v in key) for key in np.argwhere(hit)]
 
 
 def copy_ct_for_mesh(
@@ -147,7 +176,7 @@ def copy_ct_for_mesh(
         ]
     (out / ".zattrs").write_text(json.dumps(attrs, indent=2))
 
-    keys = needed_chunks(mesh, shape, chunks, margin)
+    keys = needed_chunks(mesh, shape, chunks, margin, say)
     say(f"{len(keys)} chunks near the mesh (about {len(keys) * int(np.prod(chunks)) / 1e9:.2f} GB uncompressed)")
 
     def fetch(key: tuple[int, int, int]) -> int:
