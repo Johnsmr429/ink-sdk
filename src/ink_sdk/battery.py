@@ -40,6 +40,12 @@ from .prepare import plan_scale
 from .profiles import ModelProfile
 
 
+def default_profiles(profiles: Sequence[ModelProfile]) -> list[ModelProfile]:
+    """The profiles `battery` runs without `--profile`: all but the `-s32` variants, which repeat a model at 4x the
+    windows. They still run when named with `--profile`."""
+    return [p for p in profiles if not p.id.endswith("-s32")]
+
+
 # ---------- tiny PNG writer (no Pillow dependency) ----------
 def png_bytes(rgb: np.ndarray) -> bytes:
     rgb = np.ascontiguousarray(rgb, dtype=np.uint8)

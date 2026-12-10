@@ -353,9 +353,9 @@ FP32/Hann only; TTA, mixed precision and 3D output are rejected. The physical pi
 <summary><b>Battery and ensemble</b> — every profile × depth on one segment, and a z-score ensemble</summary>
 
 `ink-sdk battery` takes one thick surface volume and runs every compatible profile at several depth centres
-(`--centres`, in layers from the middle) and widths (`--steps`). Each cell is a normal `infer`, with the same
-scale checks, liveness gate and receipt. It writes mosaics, a stability map and `index.html`, and does not pick
-a best cell.
+(`--centres`, in layers from the middle) and widths (`--steps`). The `-s32` profiles run only when named with
+`--profile` (`-p`). Each cell is a normal `infer`, with the same scale checks, liveness gate and receipt. It
+writes mosaics, a stability map and `index.html`, and does not pick a best cell.
 
 ```bash
 ink-sdk battery \

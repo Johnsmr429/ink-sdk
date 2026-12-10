@@ -37,6 +37,27 @@ def test_plan_without_resample_runs_only_native_8_64_profiles():
     assert len(skipped) == len(list_profiles()) - len(native)
 
 
+def test_default_battery_leaves_out_the_s32_variants(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    import ink_sdk.battery as battery
+    from ink_sdk.cli import app
+
+    ids = {p.id for p in battery.default_profiles(list_profiles())}
+    assert {"studio@softloss-20261023", "studio@jeff-0846a-sub8"} <= ids
+    assert not any(i.endswith("-s32") for i in ids) and len(ids) == len(list_profiles()) - 2
+
+    seen = []
+    monkeypatch.setattr(battery, "run_battery", lambda sdk, sv, um, profiles, *a, **k: seen.append(profiles) or {})
+    volume = tmp_path / "sv.npy"
+    np.save(volume, np.full((28, 32, 32), 100, dtype=np.uint8))
+    base = ["battery", "--surface-volume", str(volume), "--voxel-um", "9.366", "--out", str(tmp_path / "out")]
+    assert CliRunner().invoke(app, base).exit_code == 0
+    assert CliRunner().invoke(app, base + ["-p", "studio@softloss-20261023-s32"]).exit_code == 0
+    assert {p.id for p in seen[0]} == ids
+    assert [p.id for p in seen[1]] == ["studio@softloss-20261023-s32"]
+
+
 def test_timesformer_battery_skips_steps_that_change_depth_spacing():
     profiles = [get_profile(identifier) for identifier in (
         "timesformer@gp-scroll1", "timesformer@large-scroll1", "timesformer@scroll5",
